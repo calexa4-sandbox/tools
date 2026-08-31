@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calendar Drop</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://apis.google.com/js/api.js" async defer></script>
+  <style>
+    :root {
+      --ink: #19231f;
+      --muted: #6c7771;
+      --paper: #f6f3ec;
+      --panel: #fffdf8;
+      --line: #dedbd0;
+      --green: #236b4d;
+      --green-dark: #174b36;
+      --yellow: #f1c96b;
+      --coral: #d87558;
+      --shadow: 0 20px 45px rgba(31, 46, 38, .11);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: Georgia, 'Times New Roman', serif;
+    }
+
+    .page {
+      display: grid;
+      grid-template-columns: minmax(260px, .8fr) minmax(320px, 1.2fr);
+      gap: clamp(2rem, 7vw, 7rem);
+      align-items: center;
+      width: min(1080px, 100% - 3rem);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 4rem 0;
+    }
+
+    .intro { align-self: center; }
+    .eyebrow {
+      display: inline-block;
+      margin-bottom: 1.5rem;
+      color: var(--coral);
+      font: 700 .75rem/1.2 Arial, sans-serif;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+    h1 {
+      max-width: 8ch;
+      margin: 0;
+      font-size: clamp(3.5rem, 8vw, 6.8rem);
+      font-weight: 400;
+      line-height: .88;
+      letter-spacing: -.05em;
+    }
+    .intro p {
+      max-width: 31rem;
+      margin: 2rem 0 0;
+      color: var(--muted);
+      font-size: 1.12rem;
+      line-height: 1.6;
+    }
+
+    .panel {
+      position: relative;
+      padding: clamp(1.5rem, 4vw, 2.75rem);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      box-shadow: var(--shadow);
+    }
+    .panel::before {
+      position: absolute;
+      top: -12px;
+      right: 28px;
+      width: 68px;
+      height: 24px;
+      background: var(--yellow);
+      content: '';
+      transform: rotate(3deg);
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      align-items: baseline;
+      margin-bottom: 1.75rem;
+    }
+    h2 { margin: 0; font-size: 1.55rem; font-weight: 400; }
+    .count { color: var(--muted); font: .72rem Arial, sans-serif; text-transform: uppercase; letter-spacing: .1em; }
+
+    label {
+      display: block;
+      margin-bottom: .55rem;
+      font: 700 .75rem Arial, sans-serif;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    input[type="date"] {
+      width: 100%;
+      padding: .9rem 1rem;
+      color: var(--ink);
+      background: #f8f7f1;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      font: 1rem Arial, sans-serif;
+    }
+    input[type="date"]:focus { outline: 2px solid var(--yellow); outline-offset: 2px; }
+
+    .events { margin: 1.8rem 0; border-top: 1px solid var(--line); }
+    .event {
+      display: grid;
+      grid-template-columns: 58px 1fr;
+      gap: 1rem;
+      padding: 1rem 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .event-day { color: var(--coral); font-size: .9rem; font-weight: 700; }
+    .event h3 { margin: 0 0 .25rem; font-size: 1.05rem; font-weight: 400; }
+    .event p { margin: 0; color: var(--muted); font: .8rem/1.4 Arial, sans-serif; }
+
+    button {
+      width: 100%;
+      padding: 1rem 1.25rem;
+      color: #fff;
+      background: var(--green);
+      border: 0;
+      border-radius: 3px;
+      cursor: pointer;
+      font: 700 .82rem Arial, sans-serif;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      transition: background .2s ease, transform .2s ease;
+    }
+    button:hover:not(:disabled) { background: var(--green-dark); transform: translateY(-2px); }
+    button:disabled { cursor: wait; opacity: .6; }
+    .status { min-height: 1.25rem; margin: 1rem 0 0; color: var(--muted); font: .8rem/1.5 Arial, sans-serif; }
+    .status.error { color: #a34632; }
+    .status.success { color: var(--green); }
+    .setup { margin-top: 1.5rem; color: var(--muted); font: .7rem/1.5 Arial, sans-serif; }
+    code { color: var(--ink); }
+
+    @media (max-width: 720px) {
+      .page { grid-template-columns: 1fr; width: min(100% - 2rem, 520px); padding: 3rem 0; }
+      h1 { font-size: clamp(3.7rem, 18vw, 5.5rem); }
+      .intro p { margin-top: 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="intro" aria-labelledby="page-title">
+      <span class="eyebrow">A little structure</span>
+      <h1 id="page-title">Calendar drop.</h1>
+      <p>Choose a starting day and send this preset rhythm straight to your primary Google Calendar.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="planner-title">
+      <div class="panel-header">
+        <h2 id="planner-title">The four-part reset</h2>
+        <span class="count">4 events</span>
+      </div>
+
+      <label for="start-date">Start date</label>
+      <input id="start-date" type="date" required>
+
+      <div class="events" aria-label="Preset events">
+        <article class="event"><div class="event-day">DAY 01</div><div><h3>Set the intention</h3><p>9:00 AM · 30 minutes</p></div></article>
+        <article class="event"><div class="event-day">DAY 02</div><div><h3>Make some space</h3><p>12:30 PM · 45 minutes</p></div></article>
+        <article class="event"><div class="event-day">DAY 03</div><div><h3>Go outside</h3><p>4:00 PM · 30 minutes</p></div></article>
+        <article class="event"><div class="event-day">DAY 04</div><div><h3>Look back, look forward</h3><p>7:00 PM · 45 minutes</p></div></article>
+      </div>
+
+      <button id="publish-button" type="button">Publish to Google Calendar</button>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <p class="setup">First use requires Google Calendar access. Set <code>GOOGLE_CLIENT_ID</code> in this file to your OAuth web client ID.</p>
+    </section>
+  </main>
+
+  <script>
+    // Replace this with an OAuth 2.0 Web application client ID from Google Cloud.
+    const GOOGLE_CLIENT_ID = '299377938812-nmht3htus3bekk04pavhqprjnjtlc532.apps.googleusercontent.com';
+    const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
+    const DISCOVERY_DOC = 'https://www.googleapis.com/discovery/v1/apis/calendar/v3/rest';
+    const presetEvents = [
+      { title: 'Set the intention', day: 0, hour: 9, minute: 0, duration: 30, notes: 'A focused moment to decide what matters today.' },
+      { title: 'Make some space', day: 1, hour: 12, minute: 30, duration: 45, notes: 'Clear one small thing that has been taking up room.' },
+      { title: 'Go outside', day: 2, hour: 16, minute: 0, duration: 30, notes: 'A short walk, a change of air, a reset.' },
+      { title: 'Look back, look forward', day: 3, hour: 19, minute: 0, duration: 45, notes: 'Notice what worked and choose the next small step.' }
+    ];
+
+    let tokenClient;
+    let gapiReady = false;
+    let identityReady = false;
+    const dateInput = document.querySelector('#start-date');
+    const publishButton = document.querySelector('#publish-button');
+    const status = document.querySelector('#status');
+
+    dateInput.value = new Date().toISOString().slice(0, 10);
+
+    function setStatus(message, type = '') {
+      status.textContent = message;
+      status.className = `status ${type}`;
+    }
+
+    function loadCalendarApi() {
+      gapi.load('client', async () => {
+        await gapi.client.init({ discoveryDocs: [DISCOVERY_DOC] });
+        gapiReady = true;
+      });
+    }
+
+    function initializeIdentity() {
+      if (GOOGLE_CLIENT_ID.startsWith('YOUR_')) return;
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID,
+        scope: CALENDAR_SCOPE,
+        callback: ''
+      });
+      identityReady = true;
+    }
+
+    window.addEventListener('load', () => {
+      if (window.gapi) loadCalendarApi();
+      if (window.google?.accounts?.oauth2) initializeIdentity();
+    });
+
+    function toCalendarDate(date, hour, minute) {
+      const result = new Date(date);
+      result.setHours(hour, minute, 0, 0);
+      return result.toISOString();
+    }
+
+    function createEvent(startDate, event) {
+      const date = new Date(`${startDate}T00:00:00`);
+      date.setDate(date.getDate() + event.day);
+      const start = new Date(toCalendarDate(date, event.hour, event.minute));
+      const end = new Date(start.getTime() + event.duration * 60000);
+      return {
+        summary: event.title,
+        description: event.notes,
+        start: { dateTime: start.toISOString() },
+        end: { dateTime: end.toISOString() }
+      };
+    }
+
+    async function publishEvents(accessToken) {
+      gapi.client.setToken({ access_token: accessToken });
+      for (const event of presetEvents) {
+        await gapi.client.calendar.events.insert({ calendarId: 'primary', resource: createEvent(dateInput.value, event) });
+      }
+    }
+
+    publishButton.addEventListener('click', () => {
+      if (!dateInput.value) {
+        setStatus('Choose a start date first.', 'error');
+        return;
+      }
+      if (!identityReady || !gapiReady) {
+        setStatus('Add your Google OAuth client ID, then reload the page.', 'error');
+        return;
+      }
+
+      publishButton.disabled = true;
+      setStatus('Connecting to Google Calendar...');
+      tokenClient.callback = async (response) => {
+        if (response.error) {
+          publishButton.disabled = false;
+          setStatus(`Google sign-in failed: ${response.error}`, 'error');
+          return;
+        }
+        try {
+          setStatus('Publishing your four events...');
+          await publishEvents(response.access_token);
+          setStatus('Published. Your calendar has a new rhythm.', 'success');
+        } catch (error) {
+          setStatus(`Could not publish events: ${error.message}`, 'error');
+        } finally {
+          publishButton.disabled = false;
+        }
+      };
+      tokenClient.requestAccessToken({ prompt: 'consent' });
+    });
+  </script>
+</body>
+</html>
