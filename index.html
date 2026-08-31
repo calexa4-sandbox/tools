@@ -130,15 +130,56 @@
     .event-group-date { color: var(--muted); font-weight: 400; letter-spacing: 0; text-transform: none; }
     .event {
       display: grid;
-      grid-template-columns: 4.5rem 1fr;
+      grid-template-columns: 1.5rem 4.5rem 1fr;
       gap: .75rem;
       align-items: baseline;
       padding: .45rem 0;
       border-bottom: 1px solid var(--line);
     }
+    .event-select {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: .15rem;
+    }
+    .event-select input,
+    .master-toggle input {
+      width: 1rem;
+      height: 1rem;
+      accent-color: var(--green);
+      cursor: pointer;
+    }
+    .master-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: .6rem;
+      margin: 0 0 1rem;
+      color: var(--ink);
+      font: 700 .72rem Arial, sans-serif;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
     .event-time { color: var(--muted); font: .72rem Arial, sans-serif; }
     .event h3 { margin: 0; font-size: .92rem; font-weight: 400; }
-    .event p { display: inline; margin: 0 0 0 .45rem; color: var(--muted); font: .7rem Arial, sans-serif; }
+    .event-meta { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+    .event-meta p { display: inline; margin: 0; color: var(--muted); font: .7rem Arial, sans-serif; }
+    .event-calendar-tag {
+      display: inline-block;
+      padding: .2rem .45rem;
+      border-radius: 999px;
+      font: 700 .62rem Arial, sans-serif;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .event-calendar-tag.personal {
+      background: rgba(241, 201, 107, .18);
+      color: #a27718;
+    }
+    .event-calendar-tag.family {
+      background: rgba(216, 117, 88, .14);
+      color: #a14d3a;
+    }
 
     button {
       width: 100%;
@@ -185,6 +226,11 @@
       <label for="start-date">Start date</label>
       <input id="start-date" type="date" required>
 
+      <label class="master-toggle" for="master-checkbox">
+        <input id="master-checkbox" type="checkbox" checked>
+        <span>Select all</span>
+      </label>
+
       <div id="preset-events" class="events" aria-label="Preset events">
       </div>
 
@@ -214,43 +260,49 @@
     const DISCOVERY_DOC = 'https://www.googleapis.com/discovery/v1/apis/calendar/v3/rest';
     const presetEvents = [
       // Monday
-      { title: 'Coffee/Breakfast', day: 0, hour: 5, minute: 30, duration: 70, calendarId: PERSONAL, colorId: COLOR.Banana },
+      { title: 'Coffee/Breakfast', day: 0, hour: 5, minute: 30, duration: 70, calendarId: FAMILY, colorId: COLOR.Banana },
       { title: 'Driving Time', day: 0, hour: 6, minute: 40, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
       { title: 'Driving Time', day: 0, hour: 11, minute: 0, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
-      { title: 'Workout Time', day: 0, hour: 11, minute: 20, duration: 80, calendarId: PERSONAL, colorId: COLOR.Tomato },
+      { title: 'Workout Time', day: 0, hour: 11, minute: 20, duration: 80, calendarId: FAMILY, colorId: COLOR.Tomato },
       { title: 'Driving Time', day: 0, hour: 12, minute: 40, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
-      { title: 'Pobre Chico Financials', day: 0, hour: 16, minute: 0, duration: 60, calendarId: PERSONAL, colorId: COLOR.Grape },
-      { title: 'Family Dinner', day: 0, hour: 18, minute: 0, duration: 30, calendarId: PERSONAL, colorId: COLOR.Grape },
-      { title: 'Kids Bedtime', day: 0, hour: 19, minute: 0, duration: 90, calendarId: PERSONAL, colorId: COLOR.Banana },
+      { title: 'Pobre Chico Financials', day: 0, hour: 16, minute: 0, duration: 60, calendarId: FAMILY, colorId: COLOR.Grape },
+      { title: 'Family Dinner', day: 0, hour: 18, minute: 0, duration: 30, calendarId: FAMILY, colorId: COLOR.Grape },
+      { title: 'Kids Bedtime', day: 0, hour: 19, minute: 0, duration: 90, calendarId: FAMILY, colorId: COLOR.Banana },
       // Tuesday
-      { title: 'Coffee/Breakfast', day: 1, hour: 5, minute: 30, duration: 70, calendarId: PERSONAL, colorId: COLOR.Banana },
+      { title: 'Coffee/Breakfast', day: 1, hour: 5, minute: 30, duration: 70, calendarId: FAMILY, colorId: COLOR.Banana },
       { title: 'Driving Time', day: 1, hour: 6, minute: 40, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
       { title: 'Driving Time', day: 1, hour: 11, minute: 0, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
-      { title: 'Workout Time', day: 1, hour: 11, minute: 20, duration: 80, calendarId: PERSONAL, colorId: COLOR.Tomato },
+      { title: 'Workout Time', day: 1, hour: 11, minute: 20, duration: 80, calendarId: FAMILY, colorId: COLOR.Tomato },
       { title: 'Driving Time', day: 1, hour: 12, minute: 40, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
-      { title: 'Family Dinner', day: 0, hour: 18, minute: 0, duration: 30, calendarId: PERSONAL, colorId: COLOR.Grape },
+      { title: 'Family Dinner', day: 1, hour: 18, minute: 0, duration: 30, calendarId: FAMILY, colorId: COLOR.Grape },
+      { title: 'Kids Bedtime', day: 1, hour: 19, minute: 0, duration: 90, calendarId: FAMILY, colorId: COLOR.Banana },
       // Wednesday
-      { title: 'Kids Bedtime', day: 1, hour: 19, minute: 0, duration: 90, calendarId: PERSONAL, colorId: COLOR.Banana },
-      { title: 'Coffee/Breakfast', day: 2, hour: 5, minute: 30, duration: 70, calendarId: PERSONAL, colorId: COLOR.Banana },
+      { title: 'Coffee/Breakfast', day: 2, hour: 5, minute: 30, duration: 70, calendarId: FAMILY, colorId: COLOR.Banana },
+      { title: 'Driving Time', day: 2, hour: 6, minute: 40, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
       { title: 'Driving Time', day: 2, hour: 11, minute: 0, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
-      { title: 'Workout Time', day: 2, hour: 11, minute: 20, duration: 80, calendarId: PERSONAL, colorId: COLOR.Tomato },
+      { title: 'Workout Time', day: 2, hour: 11, minute: 20, duration: 80, calendarId: FAMILY, colorId: COLOR.Tomato },
       { title: 'Driving Time', day: 2, hour: 12, minute: 40, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
       { title: 'Driving Time', day: 2, hour: 6, minute: 40, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
-      { title: 'Kids Bedtime', day: 2, hour: 19, minute: 0, duration: 90, calendarId: PERSONAL, colorId: COLOR.Banana },
+      { title: 'Braum\'s Dinner', day: 2, hour: 18, minute: 30, duration: 30, calendarId: FAMILY, colorId: COLOR.Grape },
+      { title: 'Kids Bedtime', day: 2, hour: 19, minute: 0, duration: 90, calendarId: FAMILY, colorId: COLOR.Banana },
       // Thursday
-      { title: 'Coffee/Breakfast', day: 3, hour: 5, minute: 30, duration: 70, calendarId: PERSONAL, colorId: COLOR.Banana },
+      { title: 'Coffee/Breakfast', day: 3, hour: 5, minute: 30, duration: 70, calendarId: FAMILY, colorId: COLOR.Banana },
       { title: 'Driving Time', day: 3, hour: 6, minute: 40, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
       { title: 'Driving Time', day: 3, hour: 11, minute: 0, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
-      { title: 'Workout Time', day: 3, hour: 11, minute: 20, duration: 80, calendarId: PERSONAL, colorId: COLOR.Tomato },
+      { title: 'Workout Time', day: 3, hour: 11, minute: 20, duration: 80, calendarId: FAMILY, colorId: COLOR.Tomato },
       { title: 'Driving Time', day: 3, hour: 12, minute: 40, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
       // Friday
-      { title: 'Coffee/Breakfast', day: 4, hour: 5, minute: 30, duration: 70, calendarId: PERSONAL, colorId: COLOR.Banana },
+      { title: 'Coffee/Breakfast', day: 4, hour: 5, minute: 30, duration: 70, calendarId: FAMILY, colorId: COLOR.Banana },
       { title: 'Driving Time', day: 4, hour: 6, minute: 40, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
       { title: 'Driving Time', day: 4, hour: 11, minute: 0, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
-      { title: 'Workout Time', day: 4, hour: 11, minute: 20, duration: 80, calendarId: PERSONAL, colorId: COLOR.Tomato },
+      { title: 'Workout Time', day: 4, hour: 11, minute: 20, duration: 80, calendarId: FAMILY, colorId: COLOR.Tomato },
       { title: 'Driving Time', day: 4, hour: 12, minute: 40, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
-      { title: 'Kids Bedtime', day: 4, hour: 19, minute: 0, duration: 90, calendarId: PERSONAL, colorId: COLOR.Banana },
+      { title: 'Kids Bedtime', day: 4, hour: 19, minute: 0, duration: 90, calendarId: FAMILY, colorId: COLOR.Banana },
     ];
+
+    presetEvents.forEach((event) => {
+      event.checked = true;
+    });
 
     let tokenClient;
     let gapiReady = false;
@@ -260,6 +312,7 @@
     const status = document.querySelector('#status');
     const presetEventsContainer = document.querySelector('#preset-events');
     const eventCount = document.querySelector('#event-count');
+    const masterCheckbox = document.querySelector('#master-checkbox');
 
     dateInput.value = new Date().toISOString().slice(0, 10);
 
@@ -275,8 +328,16 @@
       return date;
     }
 
+    function updateSelectionSummary() {
+      const checkedCount = presetEvents.filter((event) => event.checked).length;
+      eventCount.textContent = `${checkedCount}/${presetEvents.length} selected`;
+
+      if (!masterCheckbox) return;
+      masterCheckbox.checked = checkedCount === presetEvents.length && presetEvents.length > 0;
+      masterCheckbox.indeterminate = checkedCount > 0 && checkedCount < presetEvents.length;
+    }
+
     function renderPresetEvents() {
-      eventCount.textContent = `${presetEvents.length} events`;
       const groupedEvents = new Map();
 
       presetEvents.forEach((event) => {
@@ -292,18 +353,62 @@
             <span>${date.toLocaleDateString(undefined, { weekday: 'long' })}</span>
             <span class="event-group-date">${date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
           </div>
-          ${events.map((event) => `
+          ${events.map((event, index) => `
             <article class="event">
+              <label class="event-select" aria-label="Select ${event.title} on ${date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}">
+                <input type="checkbox" class="event-checkbox-input" data-event-index="${presetEvents.indexOf(event)}" ${event.checked ? 'checked' : ''}>
+              </label>
               <span class="event-time">${formatTime(event.hour, event.minute)}</span>
-              <div><h3>${event.title}</h3><p>${event.duration} min</p></div>
+              <div>
+                <h3>${event.title}</h3>
+                <div class="event-meta">
+                  <p>${event.duration} min</p>
+                  <span class="event-calendar-tag ${event.calendarId === PERSONAL ? 'personal' : 'family'}">${event.calendarId === PERSONAL ? 'PERSONAL' : 'FAMILY'}</span>
+                </div>
+              </div>
             </article>
           `).join('')}
         </section>
       `).join('');
+
+      updateSelectionSummary();
     }
 
     renderPresetEvents();
     dateInput.addEventListener('change', renderPresetEvents);
+
+    presetEventsContainer.addEventListener('change', (event) => {
+      const target = event.target;
+
+      if (target.matches('.event-checkbox-input')) {
+        const index = Number(target.dataset.eventIndex);
+        if (!Number.isNaN(index) && presetEvents[index]) {
+          presetEvents[index].checked = target.checked;
+          updateSelectionSummary();
+        }
+        return;
+      }
+
+      if (target === masterCheckbox) {
+        presetEvents.forEach((event) => {
+          event.checked = target.checked;
+        });
+        presetEventsContainer.querySelectorAll('.event-checkbox-input').forEach((checkbox) => {
+          checkbox.checked = target.checked;
+        });
+        updateSelectionSummary();
+      }
+    });
+
+    masterCheckbox.addEventListener('change', (event) => {
+      presetEvents.forEach((item) => {
+        item.checked = event.target.checked;
+      });
+      presetEventsContainer.querySelectorAll('.event-checkbox-input').forEach((checkbox) => {
+        checkbox.checked = event.target.checked;
+      });
+      updateSelectionSummary();
+    });
 
     function setStatus(message, type = '') {
       status.textContent = message;
@@ -353,8 +458,14 @@
     }
 
     async function publishEvents(accessToken) {
+      const selectedEvents = presetEvents.filter((event) => event.checked);
+
+      if (!selectedEvents.length) {
+        throw new Error('Select at least one event before publishing.');
+      }
+
       gapi.client.setToken({ access_token: accessToken });
-      for (const event of presetEvents) {
+      for (const event of selectedEvents) {
         await gapi.client.calendar.events.insert({ calendarId: event.calendarId, resource: createEvent(dateInput.value, event) });
       }
     }
@@ -369,6 +480,12 @@
         return;
       }
 
+      const selectedEvents = presetEvents.filter((event) => event.checked);
+      if (!selectedEvents.length) {
+        setStatus('Select at least one event before publishing.', 'error');
+        return;
+      }
+
       publishButton.disabled = true;
       setStatus('Connecting to Google Calendar...');
       tokenClient.callback = async (response) => {
@@ -378,7 +495,7 @@
           return;
         }
         try {
-          setStatus('Publishing your four events...');
+          setStatus(`Publishing ${selectedEvents.length} selected event${selectedEvents.length === 1 ? '' : 's'}...`);
           await publishEvents(response.access_token);
           setStatus('Published. Your calendar has a new rhythm.', 'success');
         } catch (error) {
