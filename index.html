@@ -30,17 +30,19 @@
     }
 
     .page {
-      display: grid;
-      grid-template-columns: minmax(260px, .8fr) minmax(320px, 1.2fr);
-      gap: clamp(2rem, 7vw, 7rem);
-      align-items: center;
+      display: block;
       width: min(1080px, 100% - 3rem);
       min-height: 100vh;
       margin: 0 auto;
-      padding: 4rem 0;
+      padding: 0 0 4rem;
     }
 
-    .intro { align-self: center; }
+    .intro {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 4rem 0 2.5rem;
+      text-align: center;
+    }
     .eyebrow {
       display: inline-block;
       margin-bottom: 1.5rem;
@@ -51,7 +53,7 @@
     }
     h1 {
       max-width: 8ch;
-      margin: 0;
+      margin: 0 auto;
       font-size: clamp(3.5rem, 8vw, 6.8rem);
       font-weight: 400;
       line-height: .88;
@@ -59,7 +61,7 @@
     }
     .intro p {
       max-width: 31rem;
-      margin: 2rem 0 0;
+      margin: 2rem auto 0;
       color: var(--muted);
       font-size: 1.12rem;
       line-height: 1.6;
@@ -67,6 +69,8 @@
 
     .panel {
       position: relative;
+      max-width: 680px;
+      margin: 0 auto;
       padding: clamp(1.5rem, 4vw, 2.75rem);
       background: var(--panel);
       border: 1px solid var(--line);
@@ -112,16 +116,29 @@
     input[type="date"]:focus { outline: 2px solid var(--yellow); outline-offset: 2px; }
 
     .events { margin: 1.8rem 0; border-top: 1px solid var(--line); }
+    .event-group + .event-group { margin-top: 1rem; }
+    .event-group-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: .7rem 0 .35rem;
+      color: var(--coral);
+      font: 700 .72rem Arial, sans-serif;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .event-group-date { color: var(--muted); font-weight: 400; letter-spacing: 0; text-transform: none; }
     .event {
       display: grid;
-      grid-template-columns: 58px 1fr;
-      gap: 1rem;
-      padding: 1rem 0;
+      grid-template-columns: 4.5rem 1fr;
+      gap: .75rem;
+      align-items: baseline;
+      padding: .45rem 0;
       border-bottom: 1px solid var(--line);
     }
-    .event-day { color: var(--coral); font-size: .9rem; font-weight: 700; }
-    .event h3 { margin: 0 0 .25rem; font-size: 1.05rem; font-weight: 400; }
-    .event p { margin: 0; color: var(--muted); font: .8rem/1.4 Arial, sans-serif; }
+    .event-time { color: var(--muted); font: .72rem Arial, sans-serif; }
+    .event h3 { margin: 0; font-size: .92rem; font-weight: 400; }
+    .event p { display: inline; margin: 0 0 0 .45rem; color: var(--muted); font: .7rem Arial, sans-serif; }
 
     button {
       width: 100%;
@@ -145,7 +162,8 @@
     code { color: var(--ink); }
 
     @media (max-width: 720px) {
-      .page { grid-template-columns: 1fr; width: min(100% - 2rem, 520px); padding: 3rem 0; }
+      .page { width: min(100% - 2rem, 520px); padding-bottom: 3rem; }
+      .intro { padding: 3rem 0 2rem; }
       h1 { font-size: clamp(3.7rem, 18vw, 5.5rem); }
       .intro p { margin-top: 1.25rem; }
     }
@@ -154,43 +172,84 @@
 <body>
   <main class="page">
     <section class="intro" aria-labelledby="page-title">
-      <span class="eyebrow">A little structure</span>
-      <h1 id="page-title">Calendar drop.</h1>
-      <p>Choose a starting day and send this preset rhythm straight to your primary Google Calendar.</p>
+      <h1 id="page-title">Preset Calendar</h1>
+      <p>Send the default schedule to your Google Calendar.</p>
     </section>
 
     <section class="panel" aria-labelledby="planner-title">
       <div class="panel-header">
-        <h2 id="planner-title">The four-part reset</h2>
-        <span class="count">4 events</span>
+        <h2 id="planner-title">Default events</h2>
+        <span id="event-count" class="count"></span>
       </div>
 
       <label for="start-date">Start date</label>
       <input id="start-date" type="date" required>
 
-      <div class="events" aria-label="Preset events">
-        <article class="event"><div class="event-day">DAY 01</div><div><h3>Set the intention</h3><p>9:00 AM · 30 minutes</p></div></article>
-        <article class="event"><div class="event-day">DAY 02</div><div><h3>Make some space</h3><p>12:30 PM · 45 minutes</p></div></article>
-        <article class="event"><div class="event-day">DAY 03</div><div><h3>Go outside</h3><p>4:00 PM · 30 minutes</p></div></article>
-        <article class="event"><div class="event-day">DAY 04</div><div><h3>Look back, look forward</h3><p>7:00 PM · 45 minutes</p></div></article>
+      <div id="preset-events" class="events" aria-label="Preset events">
       </div>
 
       <button id="publish-button" type="button">Publish to Google Calendar</button>
       <p id="status" class="status" role="status" aria-live="polite"></p>
-      <p class="setup">First use requires Google Calendar access. Set <code>GOOGLE_CLIENT_ID</code> in this file to your OAuth web client ID.</p>
     </section>
   </main>
 
   <script>
-    // Replace this with an OAuth 2.0 Web application client ID from Google Cloud.
+    const COLOR = {
+      'Lavender': '1',
+      'Sage': '2',
+      'Grape': '3',
+      'Flamingo': '4',
+      'Banana': '5',
+      'Tangerine': '6',
+      'Peacock': '7',
+      'Graphite': '8',
+      'Blueberry': '9',
+      'Basil': '10',
+      'Tomato': '11'
+    };
+    const PERSONAL = 'calexa4@gmail.com'
+    const FAMILY = '154172eb9519f3ca38afa79e3b218fba7f48e9a83cb53be8d43ab0f71f47bf30@group.calendar.google.com';
     const GOOGLE_CLIENT_ID = '299377938812-nmht3htus3bekk04pavhqprjnjtlc532.apps.googleusercontent.com';
     const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
     const DISCOVERY_DOC = 'https://www.googleapis.com/discovery/v1/apis/calendar/v3/rest';
     const presetEvents = [
-      { title: 'Set the intention', day: 0, hour: 9, minute: 0, duration: 30, notes: 'A focused moment to decide what matters today.' },
-      { title: 'Make some space', day: 1, hour: 12, minute: 30, duration: 45, notes: 'Clear one small thing that has been taking up room.' },
-      { title: 'Go outside', day: 2, hour: 16, minute: 0, duration: 30, notes: 'A short walk, a change of air, a reset.' },
-      { title: 'Look back, look forward', day: 3, hour: 19, minute: 0, duration: 45, notes: 'Notice what worked and choose the next small step.' }
+      // Monday
+      { title: 'Coffee/Breakfast', day: 0, hour: 5, minute: 30, duration: 70, calendarId: PERSONAL, colorId: COLOR.Banana },
+      { title: 'Driving Time', day: 0, hour: 6, minute: 40, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
+      { title: 'Driving Time', day: 0, hour: 11, minute: 0, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
+      { title: 'Workout Time', day: 0, hour: 11, minute: 20, duration: 80, calendarId: PERSONAL, colorId: COLOR.Tomato },
+      { title: 'Driving Time', day: 0, hour: 12, minute: 40, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
+      { title: 'Pobre Chico Financials', day: 0, hour: 16, minute: 0, duration: 60, calendarId: PERSONAL, colorId: COLOR.Grape },
+      { title: 'Family Dinner', day: 0, hour: 18, minute: 0, duration: 30, calendarId: PERSONAL, colorId: COLOR.Grape },
+      { title: 'Kids Bedtime', day: 0, hour: 19, minute: 0, duration: 90, calendarId: PERSONAL, colorId: COLOR.Banana },
+      // Tuesday
+      { title: 'Coffee/Breakfast', day: 1, hour: 5, minute: 30, duration: 70, calendarId: PERSONAL, colorId: COLOR.Banana },
+      { title: 'Driving Time', day: 1, hour: 6, minute: 40, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
+      { title: 'Driving Time', day: 1, hour: 11, minute: 0, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
+      { title: 'Workout Time', day: 1, hour: 11, minute: 20, duration: 80, calendarId: PERSONAL, colorId: COLOR.Tomato },
+      { title: 'Driving Time', day: 1, hour: 12, minute: 40, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
+      { title: 'Family Dinner', day: 0, hour: 18, minute: 0, duration: 30, calendarId: PERSONAL, colorId: COLOR.Grape },
+      // Wednesday
+      { title: 'Kids Bedtime', day: 1, hour: 19, minute: 0, duration: 90, calendarId: PERSONAL, colorId: COLOR.Banana },
+      { title: 'Coffee/Breakfast', day: 2, hour: 5, minute: 30, duration: 70, calendarId: PERSONAL, colorId: COLOR.Banana },
+      { title: 'Driving Time', day: 2, hour: 11, minute: 0, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
+      { title: 'Workout Time', day: 2, hour: 11, minute: 20, duration: 80, calendarId: PERSONAL, colorId: COLOR.Tomato },
+      { title: 'Driving Time', day: 2, hour: 12, minute: 40, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
+      { title: 'Driving Time', day: 2, hour: 6, minute: 40, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
+      { title: 'Kids Bedtime', day: 2, hour: 19, minute: 0, duration: 90, calendarId: PERSONAL, colorId: COLOR.Banana },
+      // Thursday
+      { title: 'Coffee/Breakfast', day: 3, hour: 5, minute: 30, duration: 70, calendarId: PERSONAL, colorId: COLOR.Banana },
+      { title: 'Driving Time', day: 3, hour: 6, minute: 40, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
+      { title: 'Driving Time', day: 3, hour: 11, minute: 0, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
+      { title: 'Workout Time', day: 3, hour: 11, minute: 20, duration: 80, calendarId: PERSONAL, colorId: COLOR.Tomato },
+      { title: 'Driving Time', day: 3, hour: 12, minute: 40, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
+      // Friday
+      { title: 'Coffee/Breakfast', day: 4, hour: 5, minute: 30, duration: 70, calendarId: PERSONAL, colorId: COLOR.Banana },
+      { title: 'Driving Time', day: 4, hour: 6, minute: 40, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
+      { title: 'Driving Time', day: 4, hour: 11, minute: 0, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
+      { title: 'Workout Time', day: 4, hour: 11, minute: 20, duration: 80, calendarId: PERSONAL, colorId: COLOR.Tomato },
+      { title: 'Driving Time', day: 4, hour: 12, minute: 40, duration: 20, calendarId: PERSONAL, colorId: COLOR.Graphite },
+      { title: 'Kids Bedtime', day: 4, hour: 19, minute: 0, duration: 90, calendarId: PERSONAL, colorId: COLOR.Banana },
     ];
 
     let tokenClient;
@@ -199,8 +258,52 @@
     const dateInput = document.querySelector('#start-date');
     const publishButton = document.querySelector('#publish-button');
     const status = document.querySelector('#status');
+    const presetEventsContainer = document.querySelector('#preset-events');
+    const eventCount = document.querySelector('#event-count');
 
     dateInput.value = new Date().toISOString().slice(0, 10);
+
+    function formatTime(hour, minute) {
+      const period = hour >= 12 ? 'PM' : 'AM';
+      const displayHour = hour % 12 || 12;
+      return `${displayHour}:${String(minute).padStart(2, '0')} ${period}`;
+    }
+
+    function getEventDate(startDate, dayOffset) {
+      const date = new Date(`${startDate}T00:00:00`);
+      date.setDate(date.getDate() + dayOffset);
+      return date;
+    }
+
+    function renderPresetEvents() {
+      eventCount.textContent = `${presetEvents.length} events`;
+      const groupedEvents = new Map();
+
+      presetEvents.forEach((event) => {
+        const date = getEventDate(dateInput.value, event.day);
+        const key = date.toISOString().slice(0, 10);
+        if (!groupedEvents.has(key)) groupedEvents.set(key, { date, events: [] });
+        groupedEvents.get(key).events.push(event);
+      });
+
+      presetEventsContainer.innerHTML = [...groupedEvents.values()].map(({ date, events }) => `
+        <section class="event-group">
+          <div class="event-group-title">
+            <span>${date.toLocaleDateString(undefined, { weekday: 'long' })}</span>
+            <span class="event-group-date">${date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+          </div>
+          ${events.map((event) => `
+            <article class="event">
+              <span class="event-time">${formatTime(event.hour, event.minute)}</span>
+              <div><h3>${event.title}</h3><p>${event.duration} min</p></div>
+            </article>
+          `).join('')}
+        </section>
+      `).join('');
+    }
+
+    renderPresetEvents();
+    dateInput.addEventListener('change', renderPresetEvents);
 
     function setStatus(message, type = '') {
       status.textContent = message;
@@ -243,6 +346,7 @@
       return {
         summary: event.title,
         description: event.notes,
+        colorId: event.colorId,
         start: { dateTime: start.toISOString() },
         end: { dateTime: end.toISOString() }
       };
@@ -251,7 +355,7 @@
     async function publishEvents(accessToken) {
       gapi.client.setToken({ access_token: accessToken });
       for (const event of presetEvents) {
-        await gapi.client.calendar.events.insert({ calendarId: 'primary', resource: createEvent(dateInput.value, event) });
+        await gapi.client.calendar.events.insert({ calendarId: event.calendarId, resource: createEvent(dateInput.value, event) });
       }
     }
 
